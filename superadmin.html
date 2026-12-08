@@ -867,6 +867,19 @@ select.form-input{cursor:pointer;appearance:none;background-image:url("data:imag
     </div>
   </div>
 
+  <div class="stats-row" style="grid-template-columns:1fr;">
+    <div class="stat-card green" style="display:flex;align-items:center;gap:16px;">
+      <div class="stat-icon green" style="margin-bottom:0;flex-shrink:0;"><i class="fa-solid fa-mobile-screen-button"></i></div>
+      <div style="flex:1;min-width:0;">
+        <div class="stat-num green" id="notifDeviceCount">—</div>
+        <div class="stat-label">App notification users</div>
+      </div>
+      <button class="save-btn" style="width:auto;margin:0;padding:10px 14px;font-size:12px;" onclick="loadNotifDeviceCount()" title="Refresh">
+        <i class="fa-solid fa-rotate"></i>
+      </button>
+    </div>
+  </div>
+
   <div class="panel">
     <div class="panel-header">
       <div class="panel-icon purple"><i class="fa-solid fa-bell"></i></div>
@@ -1037,6 +1050,7 @@ function switchTab(tab,el){
   window.scrollTo({top:0,behavior:'smooth'});
   if(tab==='users'&&!usersLoaded)loadRecentUsers();
   if(tab==='uploads'&&!uploadsInited){uploadsInited=true;initUploadsTab();}
+  if(tab==='notify')loadNotifDeviceCount();
 }
 
 // ========== TOGGLES ==========
@@ -2124,6 +2138,18 @@ function previewLoginVideo(i){
 // Netlify Function on the same site (no CORS setup needed)
 const NOTIF_ENDPOINT='/.netlify/functions/send-notification';
 const notifSent=[];
+
+// Counts app installs that registered a push token in the "devices" collection
+async function loadNotifDeviceCount(){
+  const el=document.getElementById('notifDeviceCount');
+  try{
+    const snap=await db.collection('devices').count().get();
+    el.textContent=snap.data().count.toLocaleString();
+  }catch(err){
+    el.textContent='—';
+    showToast('Could not load app user count. Check Firestore rules for "devices".','error');
+  }
+}
 function notifEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 function notifRefresh(){

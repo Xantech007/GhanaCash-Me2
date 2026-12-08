@@ -2142,12 +2142,23 @@ const notifSent=[];
 // Counts app installs that registered a push token in the "devices" collection
 async function loadNotifDeviceCount(){
   const el=document.getElementById('notifDeviceCount');
+  el.textContent='…';
   try{
-    const snap=await db.collection('devices').count().get();
-    el.textContent=snap.data().count.toLocaleString();
+    let n;
+    try{
+      // Cheap server-side count (not available in every SDK build)
+      const snap=await db.collection('devices').count().get();
+      n=snap.data().count;
+    }catch(e1){
+      // Fallback: read the collection and count the documents
+      const snap=await db.collection('devices').get();
+      n=snap.size;
+    }
+    el.textContent=n.toLocaleString();
   }catch(err){
     el.textContent='—';
-    showToast('Could not load app user count. Check Firestore rules for "devices".','error');
+    console.error('Device count error:',err);
+    showToast('Could not load app user count: '+(err.code||err.message||'unknown error'),'error');
   }
 }
 function notifEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}

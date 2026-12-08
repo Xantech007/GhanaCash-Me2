@@ -1275,21 +1275,23 @@ document.addEventListener('keydown', function (e) {
   }
 });
 
-// website register for device
-function registerDevice(tries = 0) {
-  if (!window.GhanaCashApp) return;                 // not inside the app
+// Add this to your WEBSITE (the site the app loads), on pages every user visits
+// (e.g. the dashboard or a shared script). It only runs inside the Android app.
+// It uses the same Firebase project as your site. If your site already has
+// `firebase.initializeApp(...)` and `db`, reuse them and drop the first lines.
+
+(function registerDevice(tries = 0) {
+  if (!window.GhanaCashApp) return;                       // not inside the app (must match the name in MainActivity.kt)
   const token = GhanaCashApp.getFcmToken();
-  if (!token) {                                     // token not ready yet
+  if (!token) {                                           // token not ready yet
     if (tries < 10) setTimeout(() => registerDevice(tries + 1), 2000);
     return;
   }
-  if (localStorage.getItem('fcm_sent') === token) return;
+  if (localStorage.getItem('fcm_registered') === token) return;
 
-  fetch('/api/devices', {
-    method: 'POST',
-    credentials: 'include',                         // sends the login session
-    headers: { 'Content-Type': 'application/json' /* + your CSRF header if needed */ },
-    body: JSON.stringify({ token, platform: 'android' })
-  }).then(r => { if (r.ok) localStorage.setItem('fcm_sent', token); });
-}
-registerDevice();
+  firebase.firestore().collection('devices').doc(token).set({
+    platform: 'android',
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(() => localStorage.setItem('fcm_registered', token))
+    .catch(() => {});
+})();
